@@ -84,6 +84,24 @@ Next.js forwards model requests to `http://127.0.0.1:8000` by default. Set `MODE
 
 </details>
 
+## Deploy on Vercel
+
+Vercel serves the Next.js frontend. The FastAPI backend runs separately and needs enough memory to load Qwen. If the page says **Backend setup required**, the frontend needs the backend's public URL.
+
+1. Deploy the container from `backend/Dockerfile` using `backend/` as its build context. It serves HTTP on port `7860` by default and honors the host's `PORT` variable. Start with one instance and one worker because source lookup IDs are stored in memory.
+2. Open `/health` on the backend's public HTTPS URL and wait for `"status": "ready"`.
+3. In Vercel, use `frontend` as the project root. Set `MODEL_API_URL` in the Production environment to the backend's base URL, without `/health`. Leave `NEXT_PUBLIC_API_URL` unset to route requests through Vercel.
+4. Redeploy the Vercel project. Open `/api/model/health` on the Vercel site and confirm it also reports `"status": "ready"`. Then run an example question.
+
+To run the container on a host you control, use these commands from the repository root and serve it through HTTPS.
+
+```sh
+docker build -t llm-visualizer-api backend
+docker run --rm -p 7860:7860 llm-visualizer-api
+```
+
+Wikipedia lookup works without an API key. If you enable Brave Search, set the key in the backend host's secret settings.
+
 ## Source-backed answers
 
 With Qwen, **Run** uses retrieval-augmented generation (RAG). The backend finds a relevant passage, adds it to the model’s context, and links to the reference in the Answer panel. The search uses English Wikipedia for most questions and the official Nobel Prize API for winner questions with a supported category and year. If no passage supports the question, the app says so and leaves the question available for editing.

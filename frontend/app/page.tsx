@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
-  analyze, findSource, getHealth, MAX_PROMPT, MAX_TOKENS, percentage, tokenLabel, visibleText,
+  analyze, findSource, getHealth, MAX_PROMPT, MAX_TOKENS, MODEL_BACKEND_CONFIGURED, percentage, tokenLabel, visibleText,
   type Analysis, type Candidate, type Health, type SourceLookup, type Token,
 } from "./api";
 import { Transformer } from "./diagrams";
@@ -159,6 +159,7 @@ export default function Home() {
   const request = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (!MODEL_BACKEND_CONFIGURED) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     async function check() {
@@ -268,10 +269,11 @@ export default function Home() {
   const count = run?.history.length ?? 0;
   const done = finished(run);
   const unfinishedAtLimit = count === MAX_TOKENS && !result?.answer_complete && !result?.is_end;
-  const status = health === "offline" ? "offline" : health?.status ?? "checking";
+  const status = !MODEL_BACKEND_CONFIGURED ? "unconfigured" : health === "offline" ? "offline" : health?.status ?? "checking";
   const statusLabel = {
     checking: "Checking backend", offline: "Backend offline", loading: "Model loading",
     error: "Model unavailable", ready: backendModel,
+    unconfigured: "Backend setup required",
   }[status];
   const traceError = modelChanged ? "The backend switched models. Restart to begin a fresh trace." : error;
 
@@ -342,7 +344,9 @@ export default function Home() {
               Run
             </button>
           </div>
-          {!backendReady && <p className="annotation mt-2" role="status">{statusLabel}</p>}
+          {!backendReady && <p className="annotation mt-2" role="status">
+            {status === "unconfigured" ? "Set MODEL_API_URL to the hosted model API in Vercel, then redeploy." : statusLabel}
+          </p>}
           <noscript><p className="annotation mt-2">Enable JavaScript to enter a question and run the visualizer.</p></noscript>
           {useSources && <p className="annotation mt-2">Run sends your question to online services to find supporting sources.</p>}
           {promptTooLong && <p id="prompt-limit" className="message error-message">Shorten your question to {MAX_PROMPT} characters to run it.</p>}

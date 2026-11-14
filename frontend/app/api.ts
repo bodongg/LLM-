@@ -1,6 +1,7 @@
 export const MAX_PROMPT = 500;
 export const MAX_TOKENS = 25;
 const API = (process.env.NEXT_PUBLIC_API_URL || "/api/model").replace(/\/$/, "");
+export const MODEL_BACKEND_CONFIGURED = process.env.NEXT_PUBLIC_MODEL_BACKEND_CONFIGURED !== "false";
 
 export type Layer = "1" | "2" | "last";
 
